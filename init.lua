@@ -1150,14 +1150,39 @@ require('lazy').setup({
   },
 })
 
--- Auto-open Zen Mode on startup
-vim.api.nvim_create_autocmd('VimEnter', {
+-- Auto-open Zen Mode when entering a real file buffer (once per session)
+local zen_opened = false
+vim.api.nvim_create_autocmd('BufWinEnter', {
   callback = function()
-    vim.defer_fn(function()
+    if zen_opened then return end
+    local bt = vim.bo.buftype
+    local ft = vim.bo.filetype
+    -- Skip special buffers (oil, empty, help, etc.)
+    if bt ~= '' or ft == 'oil' or ft == '' then return end
+    zen_opened = true
+    vim.schedule(function()
+      vim.g.zen_mode_buf = vim.api.nvim_get_current_buf()
       vim.cmd('ZenMode')
-    end, 50)
+    end)
   end,
 })
+
+-- Quit nvim properly when in zen mode
+local function smart_quit(save)
+  local ok, zen = pcall(require, 'zen-mode.view')
+  if ok and zen.is_open() then
+    if save then vim.cmd('w') end
+    zen.close()
+    vim.schedule(function() vim.cmd('qa' .. (save and '' or '!')) end)
+  else
+    if save then vim.cmd('wq') else vim.cmd('q') end
+  end
+end
+
+vim.keymap.set('n', 'ZZ', function() smart_quit(true) end, { desc = 'Save and quit (zen-aware)' })
+vim.keymap.set('n', 'ZQ', function() smart_quit(false) end, { desc = 'Quit without saving (zen-aware)' })
+vim.keymap.set('n', '<leader>q', function() smart_quit(false) end, { desc = '[Q]uit (zen-aware)' })
+vim.keymap.set('n', '<leader>wq', function() smart_quit(true) end, { desc = '[W]rite and [Q]uit (zen-aware)' })
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et

@@ -128,46 +128,56 @@ return {
   {
     'folke/zen-mode.nvim',
     cmd = 'ZenMode',
-    opts = {
-      window = {
-        backdrop = 0.95,
-        width = 80,
-        height = 1,
-        options = {
-          signcolumn = "no",
-          number = true,  -- Keep line numbers
-          relativenumber = false,
-          cursorline = false,
-          cursorcolumn = false,
-          foldcolumn = "0",
-          list = false,
-          wrap = true,       -- Enable line wrapping
-          linebreak = true,  -- Wrap on words, not chars
-          breakindent = true, -- Maintain indentation on wrapped lines
+    config = function()
+      -- Global to track buffer for zen mode restore
+      vim.g.zen_mode_buf = nil
+      require('zen-mode').setup({
+        window = {
+          backdrop = 0.95,
+          width = 80,
+          height = 1,
+          options = {
+            signcolumn = "no",
+            number = true,  -- Keep line numbers
+            relativenumber = false,
+            cursorline = false,
+            cursorcolumn = false,
+            foldcolumn = "0",
+            list = false,
+            wrap = true,       -- Enable line wrapping
+            linebreak = true,  -- Wrap on words, not chars
+            breakindent = true, -- Maintain indentation on wrapped lines
+          },
         },
-      },
-      plugins = {
-        options = {
-          enabled = true,
-          ruler = false,
-          showcmd = false,
-          laststatus = 0,
+        plugins = {
+          options = {
+            enabled = true,
+            ruler = false,
+            showcmd = false,
+            laststatus = 0,
+          },
+          gitsigns = { enabled = false },
+          tmux = { enabled = false },
         },
-        gitsigns = { enabled = false },
-        tmux = { enabled = false },
-      },
-      on_open = function()
-        -- Keep mouse enabled for text positioning but disable in backdrop
-        vim.o.mouse = "a"
-      end,
-      on_close = function()
-        -- Mouse stays enabled
-        vim.o.mouse = "a"
-      end,
-    },
-    keys = {
-      { '<leader>z', '<cmd>ZenMode<cr>', desc = 'Toggle [Z]en Mode' },
-    },
+        on_open = function()
+          vim.o.mouse = "a"
+        end,
+        on_close = function()
+          vim.o.mouse = "a"
+          local buf = vim.g.zen_mode_buf
+          if buf and vim.api.nvim_buf_is_valid(buf) then
+            vim.defer_fn(function()
+              vim.api.nvim_set_current_buf(buf)
+            end, 10)
+          end
+        end,
+      })
+      -- Custom toggle that tracks current buffer
+      vim.keymap.set('n', '<leader>z', function()
+        vim.g.zen_mode_buf = vim.api.nvim_get_current_buf()
+        vim.cmd('ZenMode')
+      end, { desc = 'Toggle [Z]en Mode' })
+    end,
   },
 
   -- Keep cursor centered while writing
