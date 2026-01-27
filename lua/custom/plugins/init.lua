@@ -134,7 +134,7 @@ return {
       require('zen-mode').setup({
         window = {
           backdrop = 0.95,
-          width = 80,
+          width = 120,
           height = 1,
           options = {
             signcolumn = "no",
